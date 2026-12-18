@@ -6,6 +6,34 @@ The project also demonstrates **LangGraph SQLite persistence memory** so follow-
 
 ## Architecture
 
+The architecture set lives in [`system_docs/`](system_docs/). The full write-up is in [`system_docs/SystemOverview.md`](system_docs/SystemOverview.md).
+
+| Diagram | File |
+| --- | --- |
+| System overview | [`system_docs/1-system-overview.png`](system_docs/1-system-overview.png) |
+| Self-RAG workflow | [`system_docs/2-self-rag-workflow.png`](system_docs/2-self-rag-workflow.png) |
+| Ingestion pipeline | [`system_docs/3-ingestion-pipeline.png`](system_docs/3-ingestion-pipeline.png) |
+
+### System overview
+
+An SRE asks a question in the browser. The request reaches FastAPI, the Self-RAG graph runs in the same service, and the graph calls Pinecone, OpenAI, and Tavily as needed.
+
+![System overview](system_docs/1-system-overview.png)
+
+### Self-RAG workflow
+
+The graph loads conversation memory, contextualizes follow-ups, retrieves private runbooks, grades the evidence, and uses web search only when the knowledge base cannot support the answer.
+
+![Self-RAG workflow](system_docs/2-self-rag-workflow.png)
+
+### Ingestion pipeline
+
+Documents are uploaded or bulk-loaded, then extracted, chunked, embedded, and upserted into Pinecone with stable chunk IDs.
+
+![Ingestion pipeline](system_docs/3-ingestion-pipeline.png)
+
+### Local demo flow
+
 ```text
 User Incident / Follow-up
         ↓
@@ -63,6 +91,11 @@ CloudOps-Sentinel-Enterprise-Incident-Response-Self-RAG-Copilot/
 │   ├── checkout-api-runbook.md
 │   ├── payments-high-cpu-runbook.md
 │   └── deployment-rollback-sop.md
+├── system_docs/               # architecture diagrams and overview
+│   ├── SystemOverview.md
+│   ├── 1-system-overview.png
+│   ├── 2-self-rag-workflow.png
+│   └── 3-ingestion-pipeline.png
 ├── templates/index.html
 ├── static/styles.css
 ├── static/app.js
@@ -126,7 +159,7 @@ Put your initial PDF/TXT/MD/DOCX documents inside `documents/`, then run:
 python data_ingestion.py
 ```
 
-That one file performs the complete ingestion pipeline:
+That one file performs the complete ingestion pipeline. See [`system_docs/3-ingestion-pipeline.png`](system_docs/3-ingestion-pipeline.png) and [`system_docs/SystemOverview.md`](system_docs/SystemOverview.md).
 
 ```text
 Read .env
