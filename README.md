@@ -151,6 +151,67 @@ PINECONE_NAMESPACE=incident-runbooks
 
 > The project intentionally uses a new default Pinecone index name. The earlier local embedding version used a different vector dimension, and Pinecone index dimensions cannot be mixed.
 
+### Run with Docker
+
+Install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/), then configure `.env` as described above. Docker Compose reads that file at runtime.
+
+Build and start the application with Docker Compose:
+
+```bash
+docker compose up -d --build
+```
+
+Check that the container is running and healthy:
+
+```bash
+docker compose ps
+```
+
+Open:
+
+```text
+http://127.0.0.1:8090
+```
+
+The health endpoint is:
+
+```text
+http://127.0.0.1:8090/api/health
+```
+
+View logs:
+
+```bash
+docker compose logs -f app
+```
+
+Build the Pinecone knowledge base from the documents in `documents/` inside the container:
+
+```bash
+docker compose run --rm app python data_ingestion.py
+```
+
+Stop the application:
+
+```bash
+docker compose down
+```
+
+To run the image with Docker directly, build it and start a container with the same environment file, port mapping, and local directories:
+
+```bash
+docker build -t incident-response-self-rag:local .
+docker run --rm --name incident-response-self-rag \
+  --env-file .env \
+  -p 8090:8080 \
+  -v "$PWD/data:/app/data" \
+  -v "$PWD/uploads:/app/uploads" \
+  -v "$PWD/documents:/app/documents:ro" \
+  incident-response-self-rag:local
+```
+
+The application listens on port 8080 inside the container. Compose publishes it on host port 8090. The mounted `data/` directory keeps the SQLite memory and audit database on the host.
+
 ## 2. Build the entire Pinecone knowledge base with ONE command
 
 Put your initial PDF/TXT/MD/DOCX documents inside `documents/`, then run:
