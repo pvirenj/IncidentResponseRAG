@@ -1,0 +1,32 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: incident-response-ingestion
+  labels:
+    app.kubernetes.io/name: incident-response-self-rag
+    app.kubernetes.io/component: ingestion
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: incident-response-self-rag
+        app.kubernetes.io/component: ingestion
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: ingestion
+          image: incident-response-self-rag:local
+          imagePullPolicy: IfNotPresent
+          command: ["python", "data_ingestion.py"]
+          envFrom:
+            - secretRef:
+                name: incident-response-self-rag-env
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
