@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "incident-response-self-rag.fullname" . }}
+  labels:
+    {{- include "incident-response-self-rag.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "incident-response-self-rag.selectorLabels" . | nindent 4 }}
