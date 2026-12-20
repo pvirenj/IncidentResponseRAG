@@ -65,8 +65,8 @@ SQLite Checkpoint / Memory
 ## Tech stack
 
 - **LangGraph** — Self-RAG workflow, conditional routing, persistent thread state
-- **OpenAI `gpt-5-mini`** — routing, query rewriting, generation, relevance grading, IsSUP and IsUSE
-- **OpenAI `text-embedding-3-large`** — embeddings for private operational documents
+- **OpenAI** `gpt-5-mini` — routing, query rewriting, generation, relevance grading, IsSUP and IsUSE
+- **OpenAI** `text-embedding-3-large` — embeddings for private operational documents
 - **Pinecone** — private runbooks/SOPs/postmortems knowledge base
 - **Tavily** — controlled internet-search fallback
 - **SQLite** — LangGraph persistence memory + simple audit database for the demo
@@ -247,32 +247,6 @@ Example video demo:
 For the second message, the `contextualize` node uses the persisted incident context and converts the follow-up into a standalone operational question before continuing through Self-RAG.
 
 SQLite is intentionally used for the local demonstration. In a production implementation, you can explain that this persistence layer can be replaced with PostgreSQL or another production-grade LangGraph checkpointer/database.
-
-## Recommended YouTube flow
-
-### Demo A — Existing Pinecone knowledge
-
-Ask:
-
-> Our checkout API is returning 502 errors after deployment. What should the on-call engineer check first?
-
-Expected route: **Private Runbooks**.
-
-### Demo B — Persistent memory
-
-Immediately ask:
-
-> What should I check next if that does not work?
-
-The same `thread_id` should reuse the previous incident context.
-
-### Demo C — Upload new operational knowledge
-
-Upload a new PDF/MD/DOCX from the UI. The status will show how many chunks were added to the existing namespace. Then ask a question whose answer exists only in the newly uploaded document.
-
-### Demo D — Internet-search fallback
-
-Ask about a technical issue that is not covered by any private runbook. Self-RAG first tries the private KB, grades the evidence, rewrites if necessary, and then transitions to **Internet Search** when internal evidence remains insufficient.
 
 ## Important configuration rule
 
