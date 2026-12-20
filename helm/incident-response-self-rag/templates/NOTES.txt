@@ -1,0 +1,15 @@
+Incident Response · Self-RAG Copilot has been installed as release {{ .Release.Name }}.
+
+The application reads its configuration from Secret {{ .Values.env.existingSecret | quote }}.
+
+Forward the service to your machine:
+
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "incident-response-self-rag.fullname" . }} 8090:{{ .Values.service.port }}
+
+Then open:
+
+  http://127.0.0.1:8090
+
+Health check:
+
+  http://127.0.0.1:8090/api/health
