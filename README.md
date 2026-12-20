@@ -107,6 +107,8 @@ CloudOps-Sentinel-Enterprise-Incident-Response-Self-RAG-Copilot/
 ├── .dockerignore
 ├── helm/
 │   └── incident-response-self-rag/   # Helm chart for Kubernetes
+│       └── jobs/
+│           └── ingestion-job.yaml    # on-demand data_ingestion.py Job
 └── .env.example
 ```
 
@@ -276,11 +278,24 @@ Open:
 http://127.0.0.1:8090
 ```
 
-Build the Pinecone knowledge base from a pod:
+Build the Pinecone knowledge base with the on-demand ingestion Job. The Job runs `python data_ingestion.py` with the same image and Secret as the application. It reads the documents included in the image under `/app/documents`.
 
 ```bash
-kubectl -n incident-response exec deployment/incident-response-self-rag -- python data_ingestion.py
+kubectl -n incident-response apply -f helm/incident-response-self-rag/jobs/ingestion-job.yaml
+kubectl -n incident-response wait --for=condition=complete job/incident-response-ingestion --timeout=10m
+kubectl -n incident-response logs job/incident-response-ingestion
 ```
+
+The Job is not created by `helm upgrade --install`, so ingestion runs only when you apply the Job manifest.
+
+To run ingestion again, delete the previous Job first. Kubernetes does not rerun a Job that already exists with the same name:
+
+```bash
+kubectl -n incident-response delete job incident-response-ingestion
+kubectl -n incident-response apply -f helm/incident-response-self-rag/jobs/ingestion-job.yaml
+```
+
+Finished Jobs are removed automatically one hour after they finish. If the image uses a different repository or tag, update the `image` field in `helm/incident-response-self-rag/jobs/ingestion-job.yaml` before applying it.
 
 The deployment uses one replica because conversation memory and audit records are stored in SQLite. Persistent volume claims keep `/app/data` and `/app/uploads` across pod restarts. The knowledge documents in `documents/` are included in the container image.
 

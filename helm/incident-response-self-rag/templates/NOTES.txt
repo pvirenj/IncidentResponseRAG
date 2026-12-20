@@ -13,3 +13,8 @@ Then open:
 Health check:
 
   http://127.0.0.1:8090/api/health
+
+Run data ingestion on demand:
+
+  kubectl --namespace {{ .Release.Namespace }} apply -f helm/incident-response-self-rag/jobs/ingestion-job.yaml
+  kubectl --namespace {{ .Release.Namespace }} logs job/incident-response-ingestion
