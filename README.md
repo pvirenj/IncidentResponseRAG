@@ -104,6 +104,9 @@ CloudOps-Sentinel-Enterprise-Incident-Response-Self-RAG-Copilot/
 ├── requirements.txt
 ├── Dockerfile
 ├── docker-compose.yml
+├── .dockerignore
+├── helm/
+│   └── incident-response-self-rag/   # Helm chart for Kubernetes
 └── .env.example
 ```
 
@@ -211,6 +214,83 @@ docker run --rm --name incident-response-self-rag \
 ```
 
 The application listens on port 8080 inside the container. Compose publishes it on host port 8090. The mounted `data/` directory keeps the SQLite memory and audit database on the host.
+
+### Deploy the Helm chart on Kubernetes
+
+The Helm chart is in [`helm/incident-response-self-rag`](helm/incident-response-self-rag). It follows the Docker Compose setup: the container listens on port 8080, the service is exposed on port 8090, configuration comes from `.env`, and SQLite data and uploaded files are stored on persistent volumes.
+
+Prerequisites:
+
+- A Kubernetes cluster, such as the Kubernetes cluster included with Docker Desktop
+- `kubectl` configured for that cluster
+- Helm 3
+- A local `.env` file with the application settings
+- The application image available to the cluster
+
+Build the image:
+
+```bash
+docker build -t incident-response-self-rag:local .
+```
+
+When using Docker Desktop Kubernetes, the locally built image is available to the cluster. For another cluster, push the image to a registry and set `image.repository` and `image.tag` in the chart values to that image.
+
+Render and validate the chart before installing it:
+
+```bash
+helm lint helm/incident-response-self-rag
+helm template incident-response helm/incident-response-self-rag
+```
+
+Create a namespace and a Secret from `.env`. The Secret supplies the API keys and other environment variables to the pod:
+
+```bash
+kubectl create namespace incident-response
+kubectl -n incident-response create secret generic incident-response-self-rag-env \
+  --from-env-file=.env
+```
+
+Install the chart:
+
+```bash
+helm upgrade --install incident-response helm/incident-response-self-rag \
+  --namespace incident-response
+```
+
+Check the deployment:
+
+```bash
+kubectl -n incident-response get pods,svc,pvc
+kubectl -n incident-response rollout status deployment/incident-response-self-rag
+```
+
+Forward the service to your machine:
+
+```bash
+kubectl -n incident-response port-forward svc/incident-response-self-rag 8090:8090
+```
+
+Open:
+
+```text
+http://127.0.0.1:8090
+```
+
+Build the Pinecone knowledge base from a pod:
+
+```bash
+kubectl -n incident-response exec deployment/incident-response-self-rag -- python data_ingestion.py
+```
+
+The deployment uses one replica because conversation memory and audit records are stored in SQLite. Persistent volume claims keep `/app/data` and `/app/uploads` across pod restarts. The knowledge documents in `documents/` are included in the container image.
+
+Remove the release:
+
+```bash
+helm uninstall incident-response --namespace incident-response
+```
+
+Uninstalling the release removes the persistent volume claims created by the chart, along with the SQLite data stored on them.
 
 ## 2. Build the entire Pinecone knowledge base with ONE command
 

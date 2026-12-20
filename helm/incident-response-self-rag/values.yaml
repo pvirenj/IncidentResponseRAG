@@ -1,0 +1,70 @@
+replicaCount: 1
+
+image:
+  repository: incident-response-self-rag
+  tag: local
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: incident-response-self-rag
+
+service:
+  type: ClusterIP
+  # Matches the host port published by docker-compose.
+  port: 8090
+  # Container port used by the Dockerfile and docker-compose.
+  targetPort: 8080
+
+containerPort: 8080
+
+env:
+  # Kubernetes Secret created from the local .env file.
+  # The chart does not store API keys.
+  existingSecret: incident-response-self-rag-env
+  PORT: "8080"
+
+persistence:
+  data:
+    enabled: true
+    size: 1Gi
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+    existingClaim: ""
+  uploads:
+    enabled: true
+    size: 1Gi
+    storageClass: ""
+    accessModes:
+      - ReadWriteOnce
+    existingClaim: ""
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+probes:
+  liveness:
+    path: /api/health
+    initialDelaySeconds: 20
+    periodSeconds: 15
+    timeoutSeconds: 5
+    failureThreshold: 5
+  readiness:
+    path: /api/health
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 5
+
+podAnnotations: {}
+podLabels: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
